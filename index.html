@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>貪吃蛇：葉子版（避開警察）</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0b1220;
+      color: #e6eef8;
+      font-family: "Noto Sans TC", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    #game {
+      text-align: center;
+    }
+    canvas {
+      background: #031021;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto 10px;
+    }
+    button {
+      margin: 4px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      background: #1f2937;
+      color: #e6eef8;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #374151;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <h1>🌿 貪吃蛇：避開警察 🚓</h1>
+    <canvas id="board" width="400" height="400"></canvas>
+    <div>
+      <button onclick="start()">重新開始</button>
+    </div>
+    <p>方向鍵 / WASD 控制</p>
+    <p>分數：<span id="score">0</span></p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    const CELL = 20;
+    const COLS = canvas.width / CELL;
+    const ROWS = canvas.height / CELL;
+
+    let snake, dir, nextDir, food, police, score, timer;
+
+    function reset() {
+      snake = [{ x: 5, y: 5 }];
+      dir = { x: 1, y: 0 };
+      nextDir = dir;
+      score = 0;
+      scoreEl.textContent = score;
+      police = [{ x: 10, y: 10 }, { x: 15, y: 15 }];
+      placeFood();
+    }
+
+    function placeFood() {
+      while (true) {
+        const fx = Math.floor(Math.random() * COLS);
+        const fy = Math.floor(Math.random() * ROWS);
+        if (!snake.some(s => s.x === fx && s.y === fy) &&
+            !police.some(p => p.x === fx && p.y === fy)) {
+          food = { x: fx, y: fy };
+          break;
+        }
+      }
+    }
+
+    function step() {
+      dir = nextDir;
+      const head = snake[0];
+      const newHead = { x: head.x + dir.x, y: head.y + dir.y };
+
+      if (
+        newHead.x < 0 || newHead.x >= COLS ||
+        newHead.y < 0 || newHead.y >= ROWS ||
+        snake.some(s => s.x === newHead.x && s.y === newHead.y) ||
+        police.some(p => p.x === newHead.x && p.y === newHead.y)
+      ) {
+        gameOver();
+        return;
+      }
+
+      snake.unshift(newHead);
+      if (newHead.x === food.x && newHead.y === food.y) {
+        score++;
+        scoreEl.textContent = score;
+        placeFood();
+      } else {
+        snake.pop();
+      }
+      draw();
+    }
+
+    function draw() {
+      ctx.fillStyle = "#031021";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = (CELL - 2) + "px serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.fillText("🌿", food.x * CELL + CELL/2, food.y * CELL + CELL/2);
+      police.forEach(p => {
+        ctx.fillText("🚓", p.x * CELL + CELL/2, p.y * CELL + CELL/2);
+      });
+      snake.forEach((s, i) => {
+        ctx.fillStyle = i === 0 ? "#22c55e" : "#0bb250";
+        ctx.fillRect(s.x * CELL, s.y * CELL, CELL - 2, CELL - 2);
+      });
+    }
+
+    function start() {
+      reset();
+      clearInterval(timer);
+      timer = setInterval(step, 120);
+    }
+
+    function gameOver() {
+      clearInterval(timer);
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = "#fff";
+      ctx.font = "28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("遊戲結束", canvas.width/2, canvas.height/2);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") nextDir = { x: 0, y: -1 };
+      if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") nextDir = { x: 0, y: 1 };
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") nextDir = { x: -1, y: 0 };
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") nextDir = { x: 1, y: 0 };
+    });
+
+    reset();
+    draw();
+  </script>
+</body>
+</html>
